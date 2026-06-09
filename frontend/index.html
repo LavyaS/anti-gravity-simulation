@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anti-Gravity Simulation System | AI-Driven Object Stabilization</title>
+    <meta name="description" content="Interactive AI-driven simulation system for anti-gravity environment control and object stabilization using PID controllers and real-time physics.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Header -->
+    <header id="app-header">
+        <div class="header-left">
+            <div class="logo-icon">
+                <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                    <circle cx="14" cy="14" r="12" stroke="url(#grad)" stroke-width="2" fill="none"/>
+                    <circle cx="14" cy="14" r="6" fill="url(#grad)" opacity="0.6"/>
+                    <path d="M14 2 L14 26 M2 14 L26 14" stroke="url(#grad)" stroke-width="1" opacity="0.3"/>
+                    <defs><linearGradient id="grad" x1="0" y1="0" x2="28" y2="28"><stop stop-color="#00d4ff"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs>
+                </svg>
+            </div>
+            <div>
+                <h1>Anti-Gravity Simulation</h1>
+                <p class="subtitle">AI-Driven Environment Control & Object Stabilization</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="status-badge" id="sim-status">
+                <span class="status-dot"></span>
+                <span id="status-text">Paused</span>
+            </div>
+            <div class="header-stat">
+                <span class="stat-label">Time</span>
+                <span class="stat-value" id="sim-time">0.000s</span>
+            </div>
+            <div class="header-stat">
+                <span class="stat-label">Steps</span>
+                <span class="stat-value" id="sim-steps">0</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main id="app-main">
+        <!-- Left Panel — Controls -->
+        <aside id="control-panel" class="panel">
+            <div class="panel-header">
+                <h2>Controls</h2>
+            </div>
+            <div class="panel-content">
+                <!-- Simulation Controls -->
+                <section class="control-section">
+                    <h3>Simulation</h3>
+                    <div class="btn-group">
+                        <button id="btn-play" class="btn btn-primary" onclick="toggleSimulation()">
+                            <span id="play-icon">▶</span> <span id="play-text">Start</span>
+                        </button>
+                        <button id="btn-step" class="btn btn-secondary" onclick="singleStep()">
+                            ⏭ Step
+                        </button>
+                        <button id="btn-reset" class="btn btn-danger" onclick="resetSimulation()">
+                            ↺ Reset
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Gravity Control -->
+                <section class="control-section">
+                    <h3>Gravity</h3>
+                    <div class="gravity-control">
+                        <div class="gravity-display">
+                            <span class="gravity-value" id="gravity-value">9.81</span>
+                            <span class="gravity-unit">m/s²</span>
+                        </div>
+                        <input type="range" id="gravity-slider" class="slider"
+                               min="-20" max="20" step="0.1" value="9.81"
+                               oninput="updateGravity(this.value)">
+                        <div class="slider-labels">
+                            <span>↑ Inverted</span>
+                            <span>Zero</span>
+                            <span>Normal ↓</span>
+                        </div>
+                        <div class="preset-btns">
+                            <button class="btn btn-sm" onclick="setGravityPreset(-9.81)">Inverted</button>
+                            <button class="btn btn-sm" onclick="setGravityPreset(0)">Zero-G</button>
+                            <button class="btn btn-sm" onclick="setGravityPreset(9.81)">Earth</button>
+                            <button class="btn btn-sm" onclick="setGravityPreset(1.62)">Moon</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Object Controls -->
+                <section class="control-section">
+                    <h3>Objects</h3>
+                    <div class="add-object-form">
+                        <div class="form-row">
+                            <label>Mass (kg)</label>
+                            <input type="number" id="obj-mass" value="1.0" min="0.1" max="100" step="0.1">
+                        </div>
+                        <div class="form-row">
+                            <label>Radius (px)</label>
+                            <input type="number" id="obj-radius" value="20" min="5" max="50" step="1">
+                        </div>
+                        <button id="btn-add-object" class="btn btn-primary full-width" onclick="addObject()">
+                            + Add Object
+                        </button>
+                        <p class="hint">Click on the canvas to place the object</p>
+                    </div>
+                </section>
+
+                <!-- AI Control -->
+                <section class="control-section">
+                    <h3>AI Stabilization</h3>
+                    <div class="ai-control">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="ai-toggle" onchange="toggleAI(this.checked)">
+                            <span class="toggle-slider"></span>
+                            <span class="toggle-label">Enable AI</span>
+                        </label>
+                        <p class="hint" id="ai-hint">Enable to auto-stabilize objects at their current positions</p>
+                    </div>
+                </section>
+
+                <!-- Camera Sensing -->
+                <section class="control-section">
+                    <h3>📷 Camera Sensing</h3>
+                    <div class="camera-control">
+                        <canvas id="camera-preview" class="camera-preview"></canvas>
+                        <div class="camera-status" id="camera-status">
+                            <span class="cam-dot cam-off"></span>
+                            <span id="cam-status-text">Camera Off</span>
+                        </div>
+                        <button id="btn-camera" class="btn btn-primary full-width" onclick="toggleCamera()">
+                            📷 Start Camera
+                        </button>
+                        <div class="form-row" style="margin-top:8px">
+                            <label>Track Color</label>
+                            <select id="track-color" onchange="changeTrackColor(this.value)">
+                                <option value="red">🔴 Red</option>
+                                <option value="green">🟢 Green</option>
+                                <option value="blue">🔵 Blue</option>
+                                <option value="yellow">🟡 Yellow</option>
+                                <option value="orange">🟠 Orange</option>
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <label>Mode</label>
+                            <select id="cam-mode" onchange="changeCameraMode(this.value)">
+                                <option value="color">Color Track</option>
+                                <option value="motion">Motion Detect</option>
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <label>Link to Object</label>
+                            <select id="cam-link-object">
+                                <option value="">None</option>
+                            </select>
+                        </div>
+                        <label class="toggle-switch" style="margin-top:6px">
+                            <input type="checkbox" id="cam-control-toggle" onchange="toggleCameraControl(this.checked)">
+                            <span class="toggle-slider"></span>
+                            <span class="toggle-label">Camera → Sim</span>
+                        </label>
+                        <p class="hint">Hold a colored object in front of your camera to control simulation objects</p>
+                    </div>
+                </section>
+
+                <!-- Object List -->
+                <section class="control-section">
+                    <h3>Object List</h3>
+                    <div id="object-list" class="object-list">
+                        <p class="empty-msg">No objects yet. Add one above!</p>
+                    </div>
+                </section>
+            </div>
+        </aside>
+
+        <!-- Center — Simulation Canvas -->
+        <div id="canvas-container" class="panel">
+            <canvas id="sim-canvas" width="800" height="600"></canvas>
+            <div id="canvas-overlay" class="canvas-overlay">
+                <div class="overlay-msg">
+                    <span class="overlay-icon">🚀</span>
+                    <p>Click <strong>Start</strong> and <strong>Add Object</strong> to begin</p>
+                </div>
+            </div>
+            <!-- Gravity indicator -->
+            <div id="gravity-indicator" class="gravity-indicator">
+                <span id="gravity-arrow">↓</span>
+                <span id="gravity-label">g = 9.81</span>
+            </div>
+        </div>
+
+        <!-- Right Panel — Dashboard -->
+        <aside id="dashboard-panel" class="panel">
+            <div class="panel-header">
+                <h2>Dashboard</h2>
+            </div>
+            <div class="panel-content">
+                <!-- Selected Object Info -->
+                <section class="control-section">
+                    <h3>Selected Object</h3>
+                    <div id="selected-info" class="telemetry-grid">
+                        <p class="empty-msg">Click an object to inspect</p>
+                    </div>
+                </section>
+
+                <!-- AI Decision Log -->
+                <section class="control-section">
+                    <h3>AI Decision Log</h3>
+                    <div id="ai-log" class="ai-log">
+                        <p class="empty-msg">Enable AI to see decisions</p>
+                    </div>
+                </section>
+
+                <!-- Physics Info -->
+                <section class="control-section">
+                    <h3>Physics Summary</h3>
+                    <div id="physics-summary" class="telemetry-grid">
+                        <div class="telemetry-item">
+                            <span class="t-label">Total Objects</span>
+                            <span class="t-value" id="total-objects">0</span>
+                        </div>
+                        <div class="telemetry-item">
+                            <span class="t-label">Total KE</span>
+                            <span class="t-value" id="total-ke">0.0 J</span>
+                        </div>
+                        <div class="telemetry-item">
+                            <span class="t-label">Avg Velocity</span>
+                            <span class="t-value" id="avg-velocity">0.0 px/s</span>
+                        </div>
+                        <div class="telemetry-item">
+                            <span class="t-label">Gravity</span>
+                            <span class="t-value" id="dash-gravity">9.81 m/s²</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Force Legend -->
+                <section class="control-section">
+                    <h3>Force Legend</h3>
+                    <div class="force-legend">
+                        <div class="legend-item">
+                            <span class="legend-color" style="background:#ff6b6b"></span>
+                            <span>Gravity Force</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background:#6bcb77"></span>
+                            <span>AI Correction</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background:#ffd93d"></span>
+                            <span>Velocity Vector</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background:rgba(168,85,247,0.4)"></span>
+                            <span>Stabilization Target</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </aside>
+    </main>
+
+    <script src="camera.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
